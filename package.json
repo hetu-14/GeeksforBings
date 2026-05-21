@@ -1,0 +1,21 @@
+{
+  "name": "geeks-for-bings",
+  "version": "1.0.0",
+  "description": "Futuristic online multiplayer Bingo with room codes",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "bingo",
+    "socket.io",
+    "multiplayer"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^5.1.0",
+    "socket.io": "^4.8.1"
+  }
+}

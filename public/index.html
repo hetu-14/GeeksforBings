@@ -1,0 +1,108 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Geeks for Bings</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="min-h-screen">
+  <main class="max-w-7xl mx-auto px-3 md:px-6 py-6 md:py-10">
+    <header class="mb-6 md:mb-8 panel p-5 md:p-7">
+      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+        <div>
+          <p class="tracking-[0.22em] text-xs mb-2">ONLINE MULTIPLAYER BINGO</p>
+          <h1 class="text-4xl md:text-6xl font-extrabold title-head">GEEKS FOR BINGS</h1>
+        </div>
+        <p class="text-sm md:text-base">ROOMS • TURNS • REAL-TIME</p>
+      </div>
+    </header>
+
+    <section class="panel p-5 md:p-7" id="lobbyPanel">
+      <h2 class="text-xl md:text-2xl font-bold mb-4">ENTER ROOM</h2>
+      <div class="grid md:grid-cols-2 gap-3 mb-4">
+        <input id="nameInput" maxlength="24" placeholder="Name" class="neo-input" />
+        <input id="codeInput" maxlength="6" placeholder="Room Code" class="neo-input uppercase" />
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <button id="createBtn" class="neo-btn">Create Room</button>
+        <button id="joinBtn" class="neo-btn">Join Room</button>
+        <button id="machineBtn" class="neo-btn alt">Play with Machine</button>
+      </div>
+      <p id="lobbyMsg" class="msg mt-4"></p>
+    </section>
+
+    <section class="panel hidden p-4 md:p-6 mt-6" id="gamePanel">
+      <div class="grid xl:grid-cols-12 gap-5">
+        <aside class="xl:col-span-4 space-y-4">
+          <div class="panel-inner p-4">
+            <h3 class="text-lg font-bold mb-3">Game Meta</h3>
+            <div class="meta-grid text-sm">
+              <div><span>Room</span><strong id="roomCode">-</strong></div>
+              <div><span>Host</span><strong id="hostName">-</strong></div>
+              <div><span>Players</span><strong id="playerCount">-</strong></div>
+              <div><span>Last Call</span><strong id="lastCall">-</strong></div>
+              <div><span>Phase</span><strong id="phaseLabel">-</strong></div>
+              <div><span>Timer</span><strong id="phaseTimer">-</strong></div>
+            </div>
+          </div>
+
+          <div class="panel-inner p-4">
+            <div class="flex flex-wrap gap-2">
+              <button id="copyCodeBtn" class="neo-btn small">Copy Code</button>
+              <button id="shareBtn" class="neo-btn small">Share Room</button>
+            </div>
+            <div class="flex flex-wrap gap-2 mt-3">
+              <button id="startBtn" class="neo-btn small">Start</button>
+              <button id="resetBtn" class="neo-btn small" disabled>Play Again</button>
+            </div>
+            <div class="flex flex-wrap gap-2 mt-3" id="cardSetupControls">
+              <button id="makeCardBtn" class="neo-btn small">Make My Card</button>
+              <button id="shuffleCardBtn" class="neo-btn small">Random Shuffle</button>\n              <button id="doneBtn" class="neo-btn small">Done</button>
+            </div>
+            <p id="buildHint" class="msg mt-3"></p>
+          </div>
+
+          <div class="panel-inner p-4">
+            <h3 class="text-lg font-bold mb-2">Turn</h3>
+            <div id="turnStrip" class="turn-strip"></div>
+          </div>
+
+          <div class="panel-inner p-4">
+            <h3 class="text-lg font-bold mb-2">Players</h3>
+            <div id="players" class="players"></div>
+          </div>
+        </aside>
+
+        <section class="xl:col-span-8 space-y-4">
+          <div class="panel-inner p-4 md:p-5">
+            <div class="status-row">
+              <p id="gameMsg" class="msg"></p>
+              <p id="winnerMsg" class="winner"></p>
+            </div>
+            <h3 class="text-lg font-bold mb-3">Your Card</h3>
+            <div id="board" class="board"></div>
+          </div>
+
+          <div class="panel-inner p-4 md:p-5">
+            <h3 class="text-lg font-bold mb-3">Called Numbers</h3>
+            <div id="called" class="called"></div>
+          </div>
+
+          <div id="revealSection" class="panel-inner p-4 md:p-5 hidden">
+            <h3 class="text-lg font-bold mb-3">All Cards</h3>
+            <div id="revealedBoards" class="revealed-boards"></div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
