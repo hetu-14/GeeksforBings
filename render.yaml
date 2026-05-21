@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: geeks-for-bings
+    runtime: node
+    plan: free
+    region: oregon
+    branch: main
+    buildCommand: npm install
+    startCommand: npm start
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 24
