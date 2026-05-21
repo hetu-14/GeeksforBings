@@ -38,6 +38,10 @@ const els = {
   board: document.getElementById("board"),
   players: document.getElementById("players"),
   called: document.getElementById("called"),
+  chatList: document.getElementById("chatList"),
+  chatInput: document.getElementById("chatInput"),
+  chatSendBtn: document.getElementById("chatSendBtn"),
+  quickMessages: document.getElementById("quickMessages"),
   revealSection: document.getElementById("revealSection"),
   revealedBoards: document.getElementById("revealedBoards"),
 };
@@ -219,6 +223,22 @@ function renderCalled() {
   });
 }
 
+function renderChat() {
+  if (!state.room || !els.chatList) return;
+  const messages = state.room.chatHistory || [];
+  els.chatList.innerHTML = "";
+
+  messages.forEach((m) => {
+    const row = document.createElement("div");
+    const mine = m.senderId === myId();
+    row.className = `chat-msg ${mine ? "mine" : ""}`;
+    row.innerHTML = `<strong>${m.senderName}</strong><span>${m.text}</span>`;
+    els.chatList.appendChild(row);
+  });
+
+  els.chatList.scrollTop = els.chatList.scrollHeight;
+}
+
 function renderControls() {
   if (!state.room) return;
 
@@ -289,11 +309,19 @@ function renderAll() {
   renderBoard();
   renderPlayers();
   renderCalled();
+  renderChat();
   renderRevealedBoards();
   updateBuildHint();
 
   if (state.room && state.room.winner) {
-    setWinnerMsg(`Winner: ${state.room.winner.name} with ${state.room.winner.lines} line(s)!`);
+    const w = state.room.winner;
+    if (w?.winners?.length > 1) {
+      setWinnerMsg(`Tie winners: ${w.winners.map((x) => x.name).join(", ")}`);
+    } else if (w?.winners?.length === 1) {
+      setWinnerMsg(`Winner: ${w.winners[0].name} with ${w.winners[0].lines} line(s)!`);
+    } else {
+      setWinnerMsg("Winner declared.");
+    }
   } else {
     setWinnerMsg("");
   }
@@ -432,6 +460,34 @@ els.shareBtn.addEventListener("click", async () => {
   }
 });
 
+function sendChat(text) {
+  if (!state.room) return;
+  socket.emit("chat-message", { text }, (res) => {
+    if (!res?.ok) setGameMsg(res?.error || "Message failed.");
+  });
+}
+
+els.chatSendBtn?.addEventListener("click", () => {
+  const text = els.chatInput.value.trim();
+  if (!text) return;
+  els.chatInput.value = "";
+  sendChat(text);
+});
+
+els.chatInput?.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  const text = els.chatInput.value.trim();
+  if (!text) return;
+  els.chatInput.value = "";
+  sendChat(text);
+});
+
+els.quickMessages?.addEventListener("click", (e) => {
+  const target = e.target.closest("[data-text]");
+  if (!target) return;
+  sendChat(target.getAttribute("data-text"));
+});
+
 socket.on("room-update", (room) => {
   const prevPhase = state.room?.phase;
   const prevTurn = state.room?.currentTurnId;
@@ -463,7 +519,13 @@ socket.on("number-drawn", ({ label, by }) => {
 });
 
 socket.on("bingo-winner", (winner) => {
-  setWinnerMsg(`Winner: ${winner.name} with ${winner.lines} line(s)!`);
+  if (winner?.winners?.length > 1) {
+    setWinnerMsg(`Tie winners: ${winner.winners.map((x) => x.name).join(", ")}`);
+  } else if (winner?.winners?.length === 1) {
+    setWinnerMsg(`Winner: ${winner.winners[0].name} with ${winner.winners[0].lines} line(s)!`);
+  } else {
+    setWinnerMsg("Winner declared.");
+  }
 });
 
 socket.on("board-update", ({ board }) => {

@@ -143,6 +143,7 @@ function serializeRoom(room) {
       ready: !!p.ready,
     })),
     isVsMachine: !!room.isVsMachine,
+    chatHistory: room.chatHistory,
     setupEndsAt: room.setupEndsAt,
     turnEndsAt: room.turnEndsAt,
     currentTurnId: room.currentTurnId,
@@ -170,17 +171,23 @@ function endGame(code, room, winner) {
 
 function refreshLinesAndAutoWinner(code, room) {
   if (room.winner) return;
-  let winner = null;
+  const winners = [];
 
   room.players.forEach((player) => {
     player.lines = countCompletedLines(player.board, room.calledNumbers);
-    if (!winner && player.lines >= 5) {
+    if (player.lines >= 5) {
       player.hasBingo = true;
-      winner = { id: player.id, name: player.name, lines: player.lines };
+      winners.push({ id: player.id, name: player.name, lines: player.lines });
     }
   });
 
-  if (winner) endGame(code, room, winner);
+  if (winners.length) {
+    endGame(code, room, {
+      isTie: winners.length > 1,
+      winners,
+      lines: Math.max(...winners.map((w) => w.lines)),
+    });
+  }
 }
 
 function makeBotMoveIfNeeded(code, room) {
@@ -298,6 +305,7 @@ io.on("connection", (socket) => {
       isVsMachine: false,
       calledNumbers: new Set(),
       calledHistory: [],
+      chatHistory: [],
       players: new Map(),
       setupTimer: null,
       turnTimer: null,
@@ -339,6 +347,7 @@ io.on("connection", (socket) => {
       isVsMachine: true,
       calledNumbers: new Set(),
       calledHistory: [],
+      chatHistory: [],
       players: new Map(),
       setupTimer: null,
       turnTimer: null,
@@ -541,6 +550,30 @@ io.on("connection", (socket) => {
       if (!player.isBot) io.to(player.id).emit("board-update", { board: player.board });
     });
 
+    emitRoom(code, room);
+    cb?.({ ok: true });
+  });
+
+  socket.on("chat-message", ({ text }, cb) => {
+    const code = socket.data.roomCode;
+    const room = rooms.get(code);
+    if (!room) return cb?.({ ok: false, error: "Room not found." });
+    const player = room.players.get(socket.id);
+    if (!player || !player.connected) return cb?.({ ok: false, error: "Player not found." });
+
+    const safeText = String(text || "").trim().slice(0, 120);
+    if (!safeText) return cb?.({ ok: false, error: "Empty message." });
+
+    const msg = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      senderId: player.id,
+      senderName: player.name,
+      text: safeText,
+      ts: Date.now(),
+    };
+
+    room.chatHistory.push(msg);
+    if (room.chatHistory.length > 100) room.chatHistory.shift();
     emitRoom(code, room);
     cb?.({ ok: true });
   });
