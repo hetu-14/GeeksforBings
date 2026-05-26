@@ -7,6 +7,10 @@ const state = {
   buildMode: false,
   nextBuildNumber: 1,
   timerTick: null,
+  lastChatId: null,
+  unreadCount: 0,
+  desktopChatOpen: true,
+  mobileChatOpen: false,
 };
 
 const els = {
@@ -44,6 +48,20 @@ const els = {
   quickMessages: document.getElementById("quickMessages"),
   revealSection: document.getElementById("revealSection"),
   revealedBoards: document.getElementById("revealedBoards"),
+  desktopChat: document.getElementById("desktopChat"),
+  desktopChatToggle: document.getElementById("desktopChatToggle"),
+  desktopChatBody: document.getElementById("desktopChatBody"),
+  desktopChatList: document.getElementById("desktopChatList"),
+  desktopChatInput: document.getElementById("desktopChatInput"),
+  desktopChatSend: document.getElementById("desktopChatSend"),
+  mobileChatIcon: document.getElementById("mobileChatIcon"),
+  mobileChatBadge: document.getElementById("mobileChatBadge"),
+  mobileChatOverlay: document.getElementById("mobileChatOverlay"),
+  mobileChatList: document.getElementById("mobileChatList"),
+  mobileChatInput: document.getElementById("mobileChatInput"),
+  mobileChatSend: document.getElementById("mobileChatSend"),
+  mobileChatClose: document.getElementById("mobileChatClose"),
+  toastContainer: document.getElementById("toastContainer"),
 };
 
 function myId() {
@@ -301,6 +319,126 @@ function renderRevealedBoards() {
   });
 }
 
+function renderFloatingChat() {
+  if (!state.room) return;
+  const messages = state.room.chatHistory || [];
+
+  const build = (listEl) => {
+    if (!listEl) return;
+    listEl.innerHTML = "";
+    messages.forEach((m) => {
+      const row = document.createElement("div");
+      row.className = `chat-float-msg ${m.senderId === myId() ? "own" : ""}`;
+      row.innerHTML = `<strong>${m.senderName}</strong><span>${escapeHtml(m.text)}</span>`;
+      listEl.appendChild(row);
+    });
+    listEl.scrollTop = listEl.scrollHeight;
+  };
+
+  build(els.desktopChatList);
+  build(els.mobileChatList);
+}
+
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function showToast(senderName, text) {
+  if (!els.toastContainer) return;
+  const toast = document.createElement("div");
+  toast.className = "chat-toast";
+  toast.innerHTML = `<strong>${escapeHtml(senderName)}</strong><span>${escapeHtml(text)}</span>`;
+  els.toastContainer.appendChild(toast);
+
+  setTimeout(() => {
+    toast.style.opacity = "0";
+    toast.style.transform = "translateY(-10px)";
+    toast.style.transition = "opacity 0.3s, transform 0.3s";
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+
+function updateUnreadBadge() {
+  if (!els.mobileChatBadge) return;
+  els.mobileChatBadge.textContent = state.unreadCount;
+  if (state.unreadCount > 0) {
+    els.mobileChatBadge.classList.add("show");
+  } else {
+    els.mobileChatBadge.classList.remove("show");
+  }
+}
+
+function handleNewMessages() {
+  if (!state.room) return;
+  const messages = state.room.chatHistory || [];
+  if (!messages.length) {
+    state.lastChatId = null;
+    return;
+  }
+
+  const lastMsg = messages[messages.length - 1];
+  if (!state.lastChatId) {
+    state.lastChatId = lastMsg.id;
+    return;
+  }
+
+  if (state.lastChatId === lastMsg.id) return;
+
+  let foundNew = false;
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    if (messages[i].id === state.lastChatId) break;
+    const m = messages[i];
+    if (m.senderId !== myId()) {
+      foundNew = true;
+      const isMobile = window.innerWidth <= 720;
+      const chatOpen = isMobile ? state.mobileChatOpen : state.desktopChatOpen;
+      if (!chatOpen) {
+        showToast(m.senderName, m.text);
+        state.unreadCount += 1;
+      }
+    }
+  }
+
+  state.lastChatId = lastMsg.id;
+  if (foundNew) updateUnreadBadge();
+  renderFloatingChat();
+}
+
+function toggleDesktopChat() {
+  state.desktopChatOpen = !state.desktopChatOpen;
+  if (els.desktopChat) {
+    els.desktopChat.classList.toggle("collapsed", !state.desktopChatOpen);
+  }
+}
+
+function openMobileChat() {
+  state.mobileChatOpen = true;
+  state.unreadCount = 0;
+  updateUnreadBadge();
+  if (els.mobileChatOverlay) els.mobileChatOverlay.classList.remove("hidden");
+  if (els.mobileChatIcon) els.mobileChatIcon.classList.add("hidden");
+  renderFloatingChat();
+  setTimeout(() => els.mobileChatInput?.focus(), 100);
+}
+
+function closeMobileChat() {
+  state.mobileChatOpen = false;
+  if (els.mobileChatOverlay) els.mobileChatOverlay.classList.add("hidden");
+  if (els.mobileChatIcon) els.mobileChatIcon.classList.remove("hidden");
+}
+
+function sendFloatingChat(inputEl) {
+  if (!inputEl) return;
+  const text = inputEl.value.trim();
+  if (!text) return;
+  inputEl.value = "";
+  socket.emit("chat-message", { text }, (res) => {
+    if (!res?.ok) setGameMsg(res?.error || "Message failed.");
+  });
+}
+
 function renderAll() {
   renderRoomMeta();
   renderControls();
@@ -330,6 +468,8 @@ function renderAll() {
 function enterGame() {
   els.lobbyPanel.classList.add("hidden");
   els.gamePanel.classList.remove("hidden");
+  els.desktopChat?.classList.remove("hidden");
+  els.mobileChatIcon?.classList.remove("hidden");
 }
 
 function onJoinSuccess(res, msg) {
@@ -338,6 +478,9 @@ function onJoinSuccess(res, msg) {
   state.me = myId();
   state.buildMode = false;
   state.nextBuildNumber = 1;
+  state.lastChatId = null;
+  state.unreadCount = 0;
+  updateUnreadBadge();
   enterGame();
   setLobbyMsg("");
   setGameMsg(msg);
@@ -510,7 +653,19 @@ socket.on("room-update", (room) => {
     }
   }
 
+  handleNewMessages();
   renderAll();
+});
+
+socket.on("new-chat-message", (msg) => {
+  if (!state.room) return;
+  const alreadyHas = state.room.chatHistory?.some((m) => m.id === msg.id);
+  if (!alreadyHas) {
+    state.room.chatHistory = state.room.chatHistory || [];
+    state.room.chatHistory.push(msg);
+    if (state.room.chatHistory.length > 100) state.room.chatHistory.shift();
+  }
+  handleNewMessages();
 });
 
 socket.on("number-drawn", ({ label, by }) => {
@@ -541,3 +696,18 @@ if (!state.timerTick) {
     if (state.room.phase === "setup" || state.room.phase === "playing") renderTimerMeta();
   }, 250);
 }
+
+els.desktopChatToggle?.addEventListener("click", toggleDesktopChat);
+
+els.desktopChatSend?.addEventListener("click", () => sendFloatingChat(els.desktopChatInput));
+els.desktopChatInput?.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") sendFloatingChat(els.desktopChatInput);
+});
+
+els.mobileChatIcon?.addEventListener("click", openMobileChat);
+els.mobileChatClose?.addEventListener("click", closeMobileChat);
+
+els.mobileChatSend?.addEventListener("click", () => sendFloatingChat(els.mobileChatInput));
+els.mobileChatInput?.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") sendFloatingChat(els.mobileChatInput);
+});

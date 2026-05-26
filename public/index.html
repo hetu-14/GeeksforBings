@@ -117,6 +117,45 @@
     </section>
   </main>
 
+  <!-- Desktop floating chat (top right) -->
+  <div id="desktopChat" class="chat-float-desktop hidden">
+    <div class="chat-float-header">
+      <span>Room Chat</span>
+      <button id="desktopChatToggle" class="chat-float-close" title="Minimize">−</button>
+    </div>
+    <div id="desktopChatBody" class="chat-float-body">
+      <div id="desktopChatList" class="chat-float-list"></div>
+      <div class="chat-float-compose">
+        <input id="desktopChatInput" class="neo-input" maxlength="120" placeholder="Type..." />
+        <button id="desktopChatSend" class="neo-btn small">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile chat icon (top left) -->
+  <button id="mobileChatIcon" class="chat-mobile-icon hidden" title="Open chat">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+    <span id="mobileChatBadge" class="unread-badge">0</span>
+  </button>
+
+  <!-- Mobile chat card overlay -->
+  <div id="mobileChatOverlay" class="chat-mobile-overlay hidden">
+    <div class="chat-mobile-card">
+      <div class="chat-mobile-header">
+        <h3>Room Chat</h3>
+        <button id="mobileChatClose" class="chat-float-close" title="Close">✕</button>
+      </div>
+      <div id="mobileChatList" class="chat-float-list"></div>
+      <div class="chat-mobile-compose">
+        <input id="mobileChatInput" class="neo-input" maxlength="120" placeholder="Type message..." />
+        <button id="mobileChatSend" class="neo-btn small">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div id="toastContainer" class="toast-container"></div>
+
   <script src="/socket.io/socket.io.js"></script>
   <script src="/app.js"></script>
 </body>

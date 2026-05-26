@@ -574,6 +574,7 @@ io.on("connection", (socket) => {
 
     room.chatHistory.push(msg);
     if (room.chatHistory.length > 100) room.chatHistory.shift();
+    io.to(code).emit("new-chat-message", msg);
     emitRoom(code, room);
     cb?.({ ok: true });
   });
